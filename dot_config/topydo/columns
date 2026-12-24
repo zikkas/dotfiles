@@ -1,0 +1,33 @@
+# Columns for `topydo columns`.
+# Each section is one column:
+#   title      = heading shown in the box
+#   filterexpr = which todos to show
+#   sortexpr   = ordering within the column
+#   groupexpr  = optional grouping (e.g. project)
+#   show_all   = 1 to ignore start dates / hidden tags
+
+[overdue]
+title = Overdue
+filterexpr = due:<today
+sortexpr = due,desc:priority
+
+[today]
+title = Today
+filterexpr = due:=today
+sortexpr = desc:priority,due
+
+[week]
+title = Next 7 days
+filterexpr = due:>today due:<=7d
+sortexpr = due,desc:priority
+
+[later]
+title = Later
+filterexpr = due:>7d
+sortexpr = due,desc:priority
+
+[someday]
+title = No due date
+filterexpr = -due:
+sortexpr = desc:priority,desc:importance,desc:creation
+groupexpr = project

@@ -1,0 +1,84 @@
+[topydo]
+filename = /mnt/c/Users/echo/Sync/todo/todo.txt
+archive_filename = /mnt/c/Users/echo/Sync/todo/done.txt
+
+default_command = ls
+
+# 256 colors, and text IDs (required for consistent IDs across columns)
+colors = 256
+identifiers = text
+
+[add]
+auto_creation_date = 1
+
+[ls]
+# tags not shown by the %k placeholder
+hide_tags = id,p,ical,rec
+indent = 2
+# %z = progress/priority color block, %S = truncated text,
+# %D = humanized due date
+list_format = %z%I %{(}P{)} %S  %{due }D
+
+[sort]
+sort_string = desc:importance,due,desc:priority
+ignore_weekends = 1
+keep_sorted = 0
+
+[tags]
+tag_due = due
+tag_start = t
+tag_star = star
+
+# Tokyo Night inspired palette (xterm-256 color numbers).
+# Used by both `topydo ls` and the columns UI.
+[colorscheme]
+priority_colors = A:204,B:215,C:111
+project_color = 111
+context_color = 149
+metadata_color = 141
+link_color = 117
+# background of the focused todo / column title
+focus_background_color = 237
+# background of marked (selected) todos
+marked_background_color = 60
+
+[columns]
+# outer width of one column in the columns UI
+column_width = 32
+
+[column_keymap]
+# --- navigation ---
+gg = home
+G = end
+j = down
+k = up
+<Down> = down
+<Up> = up
+
+# --- todo actions ---
+d = cmd del {}
+e = cmd edit {}
+x = cmd do {}
+u = cmd revert
+m = mark
+<C-a> = mark_all
+. = repeat
+pp = postpone
+ps = postpone_s
+pr = pri
+
+# --- columns ---
+0 = first_column
+$ = last_column
+h = prev_column
+l = next_column
+<Left> = prev_column
+<Right> = next_column
+A = append_column
+I = insert_column
+E = edit_column
+D = delete_column
+Y = copy_column
+L = swap_left
+R = swap_right
+<Esc> = reset
