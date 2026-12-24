@@ -2,6 +2,47 @@
 
 Here are the configuration for the tooling I use daily. It includes [neovim](https://neovim.io) (code editor), [tmux](https://github.com/tmux/tmux/wiki) (terminal multiplexer), [zsh](https://www.zsh.org) (shell), [oh-my-zsh](https://ohmyz.sh) (zsh framework), [powerlevel10k](https://github.com/romkatv/powerlevel10k) (zsh theme), and [alacritty](https://alacritty.org) (terminal emulator).
 
+## Bootstrap (Linux)
+
+Run this on a fresh install or after distro hopping:
+
+```sh
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/zikkas/dotfiles/main/bootstrap.sh)"
+```
+
+To use a fork or test locally, set `CHEZMOI_REPO`:
+
+```sh
+CHEZMOI_REPO=https://github.com/yourname/dotfiles.git sh bootstrap.sh
+```
+
+`bootstrap.sh` installs `chezmoi` and `git` using the distro's package manager, then runs `chezmoi init --apply`, which prompts once and saves your answers in `~/.config/chezmoi/chezmoi.toml` under `[data]`:
+
+- Git name and email
+- CLI/system package groups: `cli`, `editor`, `containers`, `dev` (`core` is always installed)
+- GUI apps and fonts (separate from CLI packages, none selected by default):
+  `ghostty`, `caskaydia-cove` (CaskaydiaCove Nerd Font), `alacritty`
+- Extra distro package names (space-separated, optional)
+- Upgrade system packages first (default: yes)
+- Install oh-my-zsh, Powerlevel10k and zsh plugins (default: yes)
+- Install pyenv and nvm (default: yes)
+- Install uv and uv-managed tools (default: yes)
+- topydo todo folder (only when uv/topydo is enabled; `~/.todo` by default, e.g. `/mnt/c/Users/you/Sync/todo` in WSL) — used by `~/.config/topydo/config`
+- Set zsh as the default shell (default: no)
+
+Supported distro families: Fedora/Nobara (`dnf`), Arch derivatives (`pacman`), Debian/Ubuntu (`apt`), openSUSE (`zypper`), Void (`xbps`), Alpine (`apk`). Ghostty uses Fedora COPR or the community `.deb` installer when the distro repo doesn't provide it; CaskaydiaCove Nerd Font is installed to `~/.local/share/fonts/CaskaydiaCove` and registered with `fc-cache`.
+
+After the prompts, chezmoi runs the scripts in order:
+
+1. `run_once_before_05-upgrade.sh.tmpl` — upgrade system packages (once)
+2. `run_onchange_before_10-packages.sh.tmpl` — install selected CLI/system packages
+3. `run_onchange_after_20-tools.sh.tmpl` — install oh-my-zsh/p10k/plugins, uv tools, pyenv/nvm, create the topydo folder, and offer `chsh`
+4. `run_onchange_after_30-gui.sh.tmpl` — install selected GUI apps and fonts (skipped when none are selected)
+
+To change selections later, edit the answers with `chezmoi edit-config` and run `chezmoi apply`. Changing the selected packages, GUI apps or tools re-renders the `run_onchange` scripts so they run again; disabling an option stops future installs but does not uninstall existing tools.
+
+To add or rename a package group, update `groups` in `.chezmoidata/packages.toml` **and** the choice list in `.chezmoi.toml.tmpl`. Per-family package names live in `packages.<family>` inside each group. GUI app definitions live in `.chezmoidata/gui.toml` and their choice list in `.chezmoi.toml.tmpl`.
+
 ## Zsh
 
 Z-Shell or zsh is a configurable UNIX shell that provides powerful community-backed plugins.

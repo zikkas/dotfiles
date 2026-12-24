@@ -1,0 +1,12 @@
+# Run privileged commands directly when already root (e.g. containers),
+# or via sudo on a regular user account.
+as_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo "$@"
+    else
+        printf 'Error: run as root or install sudo.\n' >&2
+        exit 1
+    fi
+}

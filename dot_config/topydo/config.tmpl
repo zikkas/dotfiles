@@ -1,6 +1,7 @@
+{{- $todoDir := .todoDir | default (printf "%s/.todo" .chezmoi.homeDir) -}}
 [topydo]
-filename = /mnt/c/Users/echo/Sync/todo/todo.txt
-archive_filename = /mnt/c/Users/echo/Sync/todo/done.txt
+filename = {{ $todoDir }}/todo.txt
+archive_filename = {{ $todoDir }}/done.txt
 
 default_command = ls
 

@@ -1,3 +1,4 @@
+{{- /* Prompts run once on `chezmoi init`; answers are saved in ~/.config/chezmoi/chezmoi.toml under [data]. */ -}}
 {{- $name := "" -}}
 {{- if hasKey . "name" -}}
 {{-   $name = .name -}}
@@ -12,6 +13,80 @@
 {{-   $email = promptString "What is your Git email address for this machine?" -}}
 {{- end -}}
 
+{{- /* core is always installed; the multichoice covers the optional groups. */ -}}
+{{- $groupChoices := list "cli" "editor" "containers" "dev" -}}
+{{- $selectedGroups := list -}}
+{{- if hasKey . "selectedGroups" -}}
+{{-   $selectedGroups = .selectedGroups -}}
+{{- else -}}
+{{-   $selectedGroups = promptMultichoice "Which CLI/system package groups should be installed (cli, editor, containers, dev)" $groupChoices $groupChoices -}}
+{{- end -}}
+
+{{- /* GUI apps and fonts are kept separate from CLI/system packages. */ -}}
+{{- $guiChoices := list "ghostty" "caskaydia-cove" "alacritty" -}}
+{{- $selectedGui := list -}}
+{{- if hasKey . "selectedGui" -}}
+{{-   $selectedGui = .selectedGui -}}
+{{- else -}}
+{{-   $selectedGui = promptMultichoice "Which GUI apps and fonts should be installed (ghostty, caskaydia-cove, alacritty; blank for none)" $guiChoices (list) -}}
+{{- end -}}
+
+{{- $extraPackages := list -}}
+{{- if hasKey . "extraPackages" -}}
+{{-   $extraPackages = .extraPackages -}}
+{{- else -}}
+{{-   $answer := promptString "Extra distro package names to install (space-separated, blank for none)" -}}
+{{-   $extraPackages = $answer | trim | splitList " " | compact -}}
+{{- end -}}
+
+{{- $autoUpgrade := true -}}
+{{- if hasKey . "autoUpgrade" -}}
+{{-   $autoUpgrade = .autoUpgrade -}}
+{{- else -}}
+{{-   $autoUpgrade = promptBool "Upgrade system packages before installing" true -}}
+{{- end -}}
+
+{{- $installOMZ := true -}}
+{{- if hasKey . "installOMZ" -}}
+{{-   $installOMZ = .installOMZ -}}
+{{- else -}}
+{{-   $installOMZ = promptBool "Install oh-my-zsh, Powerlevel10k and zsh plugins" true -}}
+{{- end -}}
+
+{{- $installDevRuntimes := true -}}
+{{- if hasKey . "installDevRuntimes" -}}
+{{-   $installDevRuntimes = .installDevRuntimes -}}
+{{- else -}}
+{{-   $installDevRuntimes = promptBool "Install pyenv and nvm" true -}}
+{{- end -}}
+
+{{- $installUV := true -}}
+{{- if hasKey . "installUV" -}}
+{{-   $installUV = .installUV -}}
+{{- else -}}
+{{-   $installUV = promptBool "Install uv and uv-managed CLI tools (topydo)" true -}}
+{{- end -}}
+
+{{- /* Only ask where topydo's todo files live when topydo will be installed. */ -}}
+{{- $todoDir := printf "%s/.todo" .chezmoi.homeDir -}}
+{{- if hasKey . "todoDir" -}}
+{{-   $todoDir = .todoDir -}}
+{{- else if $installUV -}}
+{{-   $todoDir = promptString "Where should topydo store todo.txt (folder path)" $todoDir -}}
+{{- end -}}
+{{- $todoDir = $todoDir | trim -}}
+{{- if hasPrefix "~/" $todoDir -}}
+{{-   $todoDir = printf "%s%s" .chezmoi.homeDir (trimPrefix "~" $todoDir) -}}
+{{- end -}}
+{{- $todoDir = trimSuffix "/" $todoDir -}}
+
+{{- $changeShell := false -}}
+{{- if hasKey . "changeShell" -}}
+{{-   $changeShell = .changeShell -}}
+{{- else -}}
+{{-   $changeShell = promptBool "Set zsh as your default shell" false -}}
+{{- end -}}
+
 [diff]
     pager = "delta"
 
@@ -22,6 +97,15 @@
 [data]
     name = {{ $name | quote }}
     email = {{ $email | quote }}
+    selectedGroups = {{ $selectedGroups | toToml }}
+    selectedGui = {{ $selectedGui | toToml }}
+    todoDir = {{ $todoDir | quote }}
+    extraPackages = {{ $extraPackages | toToml }}
+    autoUpgrade = {{ $autoUpgrade }}
+    installOMZ = {{ $installOMZ }}
+    installDevRuntimes = {{ $installDevRuntimes }}
+    installUV = {{ $installUV }}
+    changeShell = {{ $changeShell }}
 
 [git]
     autoCommit = true

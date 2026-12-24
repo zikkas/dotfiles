@@ -1,39 +1,51 @@
-{{ if eq .chezmoi.os "linux" -}}
-
+{{- if eq .chezmoi.os "linux" -}}
 #!/bin/sh
 set -eu
 
-# Run privileged commands directly when already root (e.g., in containers),
-# or via sudo on a regular user account.
-as_root() {
-    if [ "$(id -u)" -eq 0 ]; then
-        "$@"
-    elif command -v sudo >/dev/null 2>&1; then
-        sudo "$@"
-    else
-        printf 'Error: run as root or install sudo.\n' >&2
-        exit 1
-    fi
-}
+{{ template "as-root" . }}
 
-{{ $id := .chezmoi.osRelease.id -}}
+{{ $family := includeTemplate "distro-family" . | trim -}}
+{{ $id := "unknown" -}}
+{{- if hasKey .chezmoi.osRelease "id" -}}
+{{-   $id = .chezmoi.osRelease.id -}}
+{{- end -}}
 {{ $idLike := "" -}}
-{{ if hasKey .chezmoi.osRelease "idLike" -}}
-{{ $idLike = .chezmoi.osRelease.idLike -}}
-{{ end -}}
-{{ $common := concat .packages.common.cli -}}
+{{- if hasKey .chezmoi.osRelease "idLike" -}}
+{{-   $idLike = .chezmoi.osRelease.idLike -}}
+{{- end -}}
+{{ $pkgs := includeTemplate "selected-packages" . | trim -}}
 
-{{ if or (eq $id "fedora") (eq $id "nobara") (contains "fedora" $idLike) -}}
-printf 'Detected Fedora family (%s)\n' "{{ $id }}"
-as_root dnf install -y {{ concat $common .packages.fedora.extra | join " " }}
-{{ else if or (eq $id "arch") (contains "arch" $idLike) -}}
-printf 'Detected Arch family (%s)\n' "{{ $id }}"
-as_root pacman -Syu --needed --noconfirm {{ concat $common .packages.arch.extra | join " " }}
-{{ else if or (eq $id "debian") (eq $id "ubuntu") (contains "debian" $idLike) -}}
-printf 'Detected Debian/Ubuntu family (%s)\n' "{{ $id }}"
-as_root apt-get update
-as_root apt-get install -y {{ concat $common .packages.debian.extra | join " " }}
-{{ else -}}
-printf 'Unsupported distro: %s (ID_LIKE: %s). Install packages manually.\n' "{{ $id }}" "{{ $idLike }}" >&2
-{{ end -}}
-{{ end -}}
+if [ -z "{{ $pkgs }}" ]; then
+    printf 'No packages selected.\n'
+    exit 0
+fi
+
+printf 'Detected %s family (%s). Installing selected packages...\n' "{{ $family }}" "{{ $id }}"
+
+case "{{ $family }}" in
+fedora)
+    as_root dnf install -y {{ $pkgs }}
+    ;;
+arch)
+    as_root pacman -Syu --needed --noconfirm {{ $pkgs }}
+    ;;
+debian)
+    as_root apt-get update
+    as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y {{ $pkgs }}
+    ;;
+suse)
+    as_root zypper --non-interactive install {{ $pkgs }}
+    ;;
+void)
+    as_root xbps-install -Sy {{ $pkgs }}
+    ;;
+alpine)
+    as_root apk add --update {{ $pkgs }}
+    ;;
+*)
+    printf 'Unsupported distro: %s (%s). Install these packages manually:\n  ' "{{ $id }}" "{{ $idLike }}" >&2
+    set -- {{ $pkgs }}
+    printf '%s\n' "$*" >&2
+    ;;
+esac
+{{- end -}}

@@ -1,0 +1,20 @@
+# GUI apps and fonts, selected separately from CLI/system packages.
+# Keys must match the GUI choices in .chezmoi.toml.tmpl.
+
+[apps.ghostty]
+description = "Ghostty terminal emulator"
+[apps.ghostty.packages]
+# Fedora uses COPR and Debian/Ubuntu may use the community .deb installer;
+# both are handled explicitly in run_onchange_after_30-gui.sh.tmpl.
+arch = ["ghostty"]
+suse = ["ghostty"]
+void = ["ghostty"]
+alpine = ["ghostty"]
+
+[apps.alacritty]
+description = "Alacritty terminal emulator"
+[apps.alacritty.packages]
+common = ["alacritty"]
+
+[apps.caskaydia-cove]
+description = "CaskaydiaCove Nerd Font"

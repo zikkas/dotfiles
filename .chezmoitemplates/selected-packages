@@ -1,0 +1,18 @@
+{{- /* Returns the selected packages as a shell-quoted, space-separated word list. */ -}}
+{{- $family := includeTemplate "distro-family" . | trim -}}
+{{- $selected := list -}}
+{{- if hasKey . "selectedGroups" -}}
+{{-   $selected = .selectedGroups -}}
+{{- else -}}
+{{-   $selected = list "cli" "editor" "containers" "dev" -}}
+{{- end -}}
+{{- $selected = concat $selected (list "core") | uniq -}}
+{{- $pkgs := list -}}
+{{- range $name := $selected -}}
+{{-   $group := index $.groups $name -}}
+{{-   if $group -}}
+{{-     $pkgs = concat $pkgs (default (list) (index $group.packages "common")) (default (list) (index $group.packages $family)) -}}
+{{-   end -}}
+{{- end -}}
+{{- $pkgs = concat $pkgs (.extraPackages | default (list)) -}}
+{{- $pkgs | uniq | shellQuoteList | join " " -}}

@@ -1,36 +1,88 @@
-[packages.common]
-cli = [
-  "git",
-  "curl",
-  "ca-certificates",
-  "tar",
-  "gzip",
-  "zsh",
-  "ripgrep",
-  "podman",
-  "make",
-  "gcc",
-  "btop",
-  "ncdu",
-  "gawk",
-]
+# Package catalog for Linux bootstrap.
+#
+# Group names must match the choices in .chezmoi.toml.tmpl. For each group:
+#   - packages.common is installed on every distro where the name is identical
+#   - packages.<family> adds/overrides names for that distro family
+#     (family: fedora, arch, debian, suse, void, alpine)
+# Duplicate package names are removed before installation.
 
-[packages.fedora]
-extra = [
-  "neovim",
-  "git-delta",
-  "fd-find",
-]
+[groups.core]
+description = "Base tools needed by chezmoi and the dotfiles (always installed)"
+[groups.core.packages]
+common = ["git", "curl", "ca-certificates", "tar", "gzip", "zsh", "make", "gawk", "unzip"]
+fedora = ["man-db"]
+arch = ["man-db"]
+debian = ["man-db"]
+suse = ["man"]
+void = ["man-db"]
+alpine = ["man"]
 
-[packages.arch]
-extra = [
-  "neovim",
-  "git-delta",
-  "fd",
-]
+[groups.cli]
+description = "Everyday CLI tools (ripgrep, fd, bat, lsd, fzf, delta, tmux, btop, jq)"
+[groups.cli.packages]
+common = ["ripgrep", "btop", "ncdu", "tmux", "jq", "fzf"]
+fedora = ["fd-find", "bat", "lsd", "git-delta"]
+arch = ["fd", "bat", "lsd", "git-delta"]
+debian = ["fd-find", "bat", "lsd", "git-delta"]
+suse = ["fd", "bat", "lsd", "git-delta"]
+void = ["fd", "bat", "lsd", "git-delta"]
+alpine = ["fd", "bat", "lsd", "git-delta"]
 
-[packages.debian]
-extra = [
-  "fd-find",
-  "git-delta",
+[groups.editor]
+description = "Neovim and its Python provider"
+[groups.editor.packages]
+common = ["neovim", "python3"]
+
+[groups.containers]
+description = "Podman and buildah"
+[groups.containers.packages]
+common = ["podman", "buildah"]
+arch = ["slirp4netns", "fuse-overlayfs"]
+debian = ["slirp4netns", "fuse-overlayfs"]
+alpine = ["fuse-overlayfs"]
+
+[groups.dev]
+description = "Compilers, runtimes and build headers for pyenv/nvm"
+[groups.dev.packages]
+common = ["cmake", "python3"]
+fedora = [
+  "gcc", "gcc-c++", "pkgconf-pkg-config", "python3-pip", "python3-devel",
+  "nodejs", "npm", "golang",
+  "openssl-devel", "readline-devel", "sqlite-devel", "libffi-devel",
+  "xz-devel", "bzip2-devel", "zlib-devel", "ncurses-devel", "tk-devel",
+  "libuuid-devel",
+]
+arch = [
+  "base-devel", "pkgconf", "python-pip",
+  "nodejs", "npm", "go",
+  "openssl", "readline", "sqlite", "libffi",
+  "xz", "bzip2", "zlib", "ncurses", "tk", "util-linux-libs",
+]
+debian = [
+  "build-essential", "pkg-config", "python3-pip", "python3-venv", "python3-dev",
+  "nodejs", "npm", "golang-go",
+  "libssl-dev", "libreadline-dev", "libsqlite3-dev", "libffi-dev",
+  "liblzma-dev", "libbz2-dev", "zlib1g-dev", "libncursesw5-dev", "libtk8.6",
+  "uuid-dev",
+]
+suse = [
+  "gcc", "gcc-c++", "pkgconf", "python3-pip", "python3-devel",
+  "nodejs", "npm", "go",
+  "libopenssl-devel", "readline-devel", "sqlite3-devel", "libffi-devel",
+  "xz-devel", "bzip2-devel", "zlib-devel", "ncurses-devel", "tk-devel",
+  "libuuid-devel",
+]
+void = [
+  "gcc", "g++", "pkgconf", "python3-pip", "python3-devel",
+  "nodejs", "npm", "go",
+  "openssl-devel", "readline-devel", "sqlite-devel", "libffi-devel",
+  "xz-devel", "bzip2-devel", "zlib-devel", "ncurses-devel", "tk-devel",
+  "libuuid-devel",
+]
+alpine = [
+  "build-base", "pkgconf", "py3-pip", "python3-dev",
+  "nodejs", "npm", "go",
+  "openssl-dev", "readline-dev", "sqlite-dev", "libffi-dev",
+  "xz-dev", "bzip2-dev", "zlib-dev", "ncurses-dev", "tk-dev",
+  "util-linux-dev",
 ]

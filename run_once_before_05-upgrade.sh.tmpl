@@ -1,37 +1,50 @@
-{{ if eq .chezmoi.os "linux" -}}
+{{- $autoUpgrade := true -}}
+{{- if hasKey . "autoUpgrade" -}}
+{{-   $autoUpgrade = .autoUpgrade -}}
+{{- end -}}
+{{- if and (eq .chezmoi.os "linux") $autoUpgrade -}}
 #!/bin/sh
 set -eu
 
-as_root() {
-    if [ "$(id -u)" -eq 0 ]; then
-        "$@"
-    elif command -v sudo >/dev/null 2>&1; then
-        sudo "$@"
-    else
-        printf 'Error: run as root or install sudo.\n' >&2
-        exit 1
-    fi
-}
+{{ template "as-root" . }}
 
-{{ $id := .chezmoi.osRelease.id -}}
-{{ $idLike := "" -}}
-{{ if hasKey .chezmoi.osRelease "idLike" -}}
-{{ $idLike = .chezmoi.osRelease.idLike -}}
-{{ end -}}
+{{ $family := includeTemplate "distro-family" . | trim -}}
+{{ $id := "unknown" -}}
+{{- if hasKey .chezmoi.osRelease "id" -}}
+{{-   $id = .chezmoi.osRelease.id -}}
+{{- end -}}
 
-{{ if or (eq $id "fedora") (eq $id "nobara") (contains "fedora" $idLike) -}}
-printf 'Upgrading Fedora-family system (%s)...\n' "{{ $id }}"
-as_root dnf upgrade --refresh -y
-{{ else if or (eq $id "arch") (contains "arch" $idLike) -}}
-printf 'Upgrading Arch-family system (%s)...\n' "{{ $id }}"
-as_root pacman -Syu --noconfirm
-{{ else if or (eq $id "debian") (eq $id "ubuntu") (contains "debian" $idLike) -}}
-printf 'Upgrading Debian/Ubuntu-family system (%s)...\n' "{{ $id }}"
-as_root apt-get update
-as_root env DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y \
-    -o Dpkg::Options::="--force-confdef" \
-    -o Dpkg::Options::="--force-confold"
-{{ else -}}
-printf 'Skipping automatic upgrade for unsupported distro: %s (ID_LIKE: %s)\n' "{{ $id }}" "{{ $idLike }}" >&2
-{{ end -}}
-{{ end -}}
+case "{{ $family }}" in
+fedora)
+    printf 'Upgrading Fedora-family system (%s)...\n' "{{ $id }}"
+    as_root dnf upgrade --refresh -y
+    ;;
+arch)
+    printf 'Upgrading Arch-family system (%s)...\n' "{{ $id }}"
+    as_root pacman -Syu --noconfirm
+    ;;
+debian)
+    printf 'Upgrading Debian/Ubuntu-family system (%s)...\n' "{{ $id }}"
+    as_root apt-get update
+    as_root env DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y \
+        -o Dpkg::Options::="--force-confdef" \
+        -o Dpkg::Options::="--force-confold"
+    ;;
+suse)
+    printf 'Upgrading openSUSE-family system (%s)...\n' "{{ $id }}"
+    as_root zypper --non-interactive refresh
+    as_root zypper --non-interactive dist-upgrade
+    ;;
+void)
+    printf 'Upgrading Void Linux system...\n'
+    as_root xbps-install -Suy
+    ;;
+alpine)
+    printf 'Upgrading Alpine Linux system...\n'
+    as_root apk upgrade --update-cache
+    ;;
+*)
+    printf 'Skipping automatic upgrade for unsupported distro: %s\n' "{{ $id }}" >&2
+    ;;
+esac
+{{- end -}}

@@ -1,0 +1,16 @@
+{{- /* Maps /etc/os-release ID and ID_LIKE to one of the supported package families. */ -}}
+{{- $id := "" -}}
+{{- if hasKey .chezmoi.osRelease "id" -}}
+{{-   $id = .chezmoi.osRelease.id -}}
+{{- end -}}
+{{- $idLike := "" -}}
+{{- if hasKey .chezmoi.osRelease "idLike" -}}
+{{-   $idLike = .chezmoi.osRelease.idLike -}}
+{{- end -}}
+{{- if or (eq $id "fedora") (eq $id "nobara") (contains "fedora" $idLike) -}}fedora
+{{- else if or (eq $id "arch") (contains "arch" $idLike) -}}arch
+{{- else if or (eq $id "debian") (eq $id "ubuntu") (contains "debian" $idLike) -}}debian
+{{- else if or (eq $id "opensuse-tumbleweed") (eq $id "opensuse-leap") (eq $id "sles") (contains "suse" $idLike) -}}suse
+{{- else if eq $id "void" -}}void
+{{- else if eq $id "alpine" -}}alpine
+{{- end -}}

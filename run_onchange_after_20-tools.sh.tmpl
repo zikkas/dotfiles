@@ -1,29 +1,106 @@
-{{ if eq .chezmoi.os "linux" -}}
+{{- if eq .chezmoi.os "linux" -}}
 #!/bin/sh
 set -eu
 
 export PATH="$HOME/.local/bin:$PATH"
 
-# Install uv if missing (keeps Python CLI tools isolated from system Python)
+{{- $installOMZ := true -}}
+{{- if hasKey . "installOMZ" -}}
+{{-   $installOMZ = .installOMZ -}}
+{{- end -}}
+{{- $installUV := true -}}
+{{- if hasKey . "installUV" -}}
+{{-   $installUV = .installUV -}}
+{{- end -}}
+{{- $installDevRuntimes := true -}}
+{{- if hasKey . "installDevRuntimes" -}}
+{{-   $installDevRuntimes = .installDevRuntimes -}}
+{{- end -}}
+{{- $changeShell := false -}}
+{{- if hasKey . "changeShell" -}}
+{{-   $changeShell = .changeShell -}}
+{{- end -}}
+{{- $todoDir := .todoDir | default (printf "%s/.todo" .chezmoi.homeDir) -}}
+
+{{- if or $installOMZ $installDevRuntimes }}
+
+clone_if_missing() {
+    url="$1"
+    dest="$2"
+    if [ ! -d "$dest/.git" ]; then
+        printf 'Cloning %s -> %s\n' "$url" "$dest"
+        git clone --depth=1 "$url" "$dest"
+    fi
+}
+{{- end }}
+
+{{- if $installOMZ }}
+
+ZSH_CUSTOM_DIR="$HOME/.oh-my-zsh/custom"
+if [ ! -f "$HOME/.oh-my-zsh/oh-my-zsh.sh" ]; then
+    printf 'Installing oh-my-zsh...\n'
+    RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+fi
+
+clone_if_missing "https://github.com/romkatv/powerlevel10k.git" "$ZSH_CUSTOM_DIR/themes/powerlevel10k"
+clone_if_missing "https://github.com/zsh-users/zsh-autosuggestions.git" "$ZSH_CUSTOM_DIR/plugins/zsh-autosuggestions"
+clone_if_missing "https://github.com/zsh-users/zsh-syntax-highlighting.git" "$ZSH_CUSTOM_DIR/plugins/zsh-syntax-highlighting"
+clone_if_missing "https://github.com/fdellwing/zsh-bat.git" "$ZSH_CUSTOM_DIR/plugins/zsh-bat"
+clone_if_missing "https://github.com/z-shell/zsh-lsd.git" "$ZSH_CUSTOM_DIR/plugins/zsh-lsd"
+{{- end }}
+
+{{- if $installUV }}
+
 if ! command -v uv >/dev/null 2>&1; then
     printf 'Installing uv...\n'
     curl -LsSf https://astral.sh/uv/install.sh | sh
 fi
 
-# Install distro-independent CLI tools via uv
-for tool in "topydo[columns]"; do
-    if ! command -v "$tool" >/dev/null 2>&1; then
-        uv tool install "$tool"
+# Distro-independent CLI tools via uv (format: command:uv-spec)
+for tool in "topydo:topydo[columns]"; do
+    name="${tool%%:*}"
+    spec="${tool#*:}"
+    if ! command -v "$name" >/dev/null 2>&1; then
+        uv tool install "$spec"
     fi
 done
 
-# Print the chsh command instead of blocking on an interactive password prompt
+mkdir -p {{ $todoDir | quote }}
+{{- end }}
+
+{{- if $installDevRuntimes }}
+
+if [ ! -d "$HOME/.pyenv/.git" ]; then
+    printf 'Installing pyenv...\n'
+    git clone --depth=1 https://github.com/pyenv/pyenv.git "$HOME/.pyenv"
+fi
+if [ ! -d "$HOME/.pyenv/plugins/pyenv-virtualenv/.git" ]; then
+    printf 'Installing pyenv-virtualenv...\n'
+    git clone --depth=1 https://github.com/pyenv/pyenv-virtualenv.git "$HOME/.pyenv/plugins/pyenv-virtualenv"
+fi
+if [ ! -s "$HOME/.nvm/nvm.sh" ]; then
+    printf 'Installing nvm...\n'
+    export NVM_DIR="$HOME/.nvm"
+    curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash
+fi
+{{- end }}
+
 if command -v zsh >/dev/null 2>&1; then
     ZSH_PATH="$(command -v zsh)"
     USER_NAME="${USER:-$(id -un)}"
     CURRENT_SHELL="$(getent passwd "$USER_NAME" 2>/dev/null | cut -d: -f7 || true)"
     if [ -n "$CURRENT_SHELL" ] && [ "$CURRENT_SHELL" != "$ZSH_PATH" ]; then
+{{- if $changeShell }}
+        if [ "$(id -u)" -eq 0 ] || sudo -n true 2>/dev/null; then
+            printf 'Setting default shell to %s...\n' "$ZSH_PATH"
+            chsh -s "$ZSH_PATH" "$USER_NAME" || printf 'Could not change shell; run:\n  chsh -s %s\n' "$ZSH_PATH" >&2
+        else
+            printf 'To switch your default shell to zsh, run:\n  chsh -s %s\n' "$ZSH_PATH"
+        fi
+{{- else }}
+        # Print the chsh command instead of blocking on an interactive password prompt
         printf 'To switch your default shell to zsh, run:\n  chsh -s %s\n' "$ZSH_PATH"
+{{- end }}
     fi
 fi
-{{ end -}}
+{{- end -}}

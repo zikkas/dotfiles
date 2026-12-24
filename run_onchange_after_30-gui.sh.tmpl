@@ -1,0 +1,90 @@
+{{- $selectedGui := .selectedGui | default (list) -}}
+{{- if and (eq .chezmoi.os "linux") $selectedGui -}}
+#!/bin/sh
+set -eu
+
+{{ template "as-root" . }}
+
+{{ $family := includeTemplate "distro-family" . | trim -}}
+{{ $id := "unknown" -}}
+{{- if hasKey .chezmoi.osRelease "id" -}}
+{{-   $id = .chezmoi.osRelease.id -}}
+{{- end -}}
+{{ $ghosttyPkgs := default (list) (index .apps.ghostty.packages $family) | shellQuoteList | join " " -}}
+{{ $alacrittyPkgs := default (list) (index .apps.alacritty.packages "common") | shellQuoteList | join " " -}}
+
+install_packages() {
+    case "{{ $family }}" in
+    fedora)
+        as_root dnf install -y "$@"
+        ;;
+    arch)
+        as_root pacman -Syu --needed --noconfirm "$@"
+        ;;
+    debian)
+        as_root apt-get update
+        as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
+        ;;
+    suse)
+        as_root zypper --non-interactive install "$@"
+        ;;
+    void)
+        as_root xbps-install -Sy "$@"
+        ;;
+    alpine)
+        as_root apk add --update "$@"
+        ;;
+    *)
+        printf 'Unsupported distro: %s\n' "{{ $id }}" >&2
+        return 1
+        ;;
+    esac
+}
+{{ if has "ghostty" $selectedGui }}
+if ! command -v ghostty >/dev/null 2>&1; then
+    printf 'Installing Ghostty...\n'
+    case "{{ $family }}" in
+    fedora)
+        as_root dnf install -y dnf-plugins-core
+        as_root dnf copr enable -y scottames/ghostty
+        as_root dnf install -y ghostty
+        ;;
+    debian)
+        if ! install_packages ghostty; then
+            printf 'Installing Ghostty via community .deb installer...\n'
+            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh)"
+        fi
+        ;;
+    *)
+        if [ -n "{{ $ghosttyPkgs }}" ]; then
+            install_packages {{ $ghosttyPkgs }}
+        else
+            printf 'Ghostty is not packaged for %s; see https://ghostty.org/docs/install/binary\n' "{{ $id }}" >&2
+        fi
+        ;;
+    esac
+fi
+{{ end }}
+{{- if has "alacritty" $selectedGui }}
+if ! command -v alacritty >/dev/null 2>&1; then
+    printf 'Installing Alacritty...\n'
+    install_packages {{ $alacrittyPkgs }}
+fi
+{{ end }}
+{{- if has "caskaydia-cove" $selectedGui }}
+FONT_DIR="$HOME/.local/share/fonts/CaskaydiaCove"
+if ! ls "$FONT_DIR"/*.ttf >/dev/null 2>&1; then
+    if ! install_packages fontconfig; then
+        printf 'Warning: could not install fontconfig; fc-cache may be missing.\n' >&2
+    fi
+    TMP_DIR="$(mktemp -d)"
+    trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
+    printf 'Installing CaskaydiaCove Nerd Font...\n'
+    curl -fsSL -o "$TMP_DIR/CaskaydiaCove.zip" \
+        https://github.com/ryanoasis/nerd-fonts/releases/latest/download/CaskaydiaCove.zip
+    mkdir -p "$FONT_DIR"
+    unzip -qo "$TMP_DIR/CaskaydiaCove.zip" -d "$FONT_DIR"
+    fc-cache -f "$HOME/.local/share/fonts"
+fi
+{{ end -}}
+{{- end -}}
