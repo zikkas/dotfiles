@@ -101,6 +101,9 @@ do
   -- Set to true if you have a Nerd Font installed and selected in the terminal
   vim.g.have_nerd_font = true
 
+  -- Transparent Background
+  vim.g.transparent_enable = true
+
   -- [[ Setting options ]]
   --  See `:help vim.o`
   -- NOTE: You can change these options as you wish!
@@ -987,10 +990,10 @@ do
       -- c = { 'clang-format' },
       -- cpp = { 'clang-format' },
       lua = { 'stylua' },
-      -- javascript = { 'prettierd' },
+      javascript = { 'prettierd' },
       -- javascriptreact = { 'prettierd' },
-      -- json = { 'prettierd' },
-      -- typescript = { 'prettierd' },
+      json = { 'prettierd' },
+      typescript = { 'prettierd' },
       -- typescriptreact = { 'prettierd' },
       html = { 'prettierd' },
       -- vue = { 'prettierd' },
