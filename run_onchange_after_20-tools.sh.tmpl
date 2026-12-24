@@ -11,7 +11,7 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 # Install distro-independent CLI tools via uv
-for tool in topydo; do
+for tool in "topydo[columns]"; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         uv tool install "$tool"
     fi
