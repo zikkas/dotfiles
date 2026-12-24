@@ -10,6 +10,9 @@ cli = [
   "podman",
   "make",
   "gcc",
+  "btop",
+  "ncdu",
+  "gawk",
 ]
 
 [packages.fedora]
