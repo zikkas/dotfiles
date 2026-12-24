@@ -1,0 +1,28 @@
+[packages.common]
+cli = [
+  "git",
+  "curl",
+  "zsh",
+  "ripgrep",
+  "podman",
+]
+
+[packages.fedora]
+extra = [
+  "neovim",
+  "git-delta",
+  "fd-find",
+]
+
+[packages.arch]
+extra = [
+  "neovim",
+  "git-delta",
+  "fd",
+]
+
+[packages.debian]
+extra = [
+  "fd-find",
+  "git-delta",
+]

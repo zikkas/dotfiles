@@ -1,0 +1,39 @@
+{{ if eq .chezmoi.os "linux" -}}
+
+#!/bin/sh
+set -eu
+
+# Run privileged commands directly when already root (e.g., in containers),
+# or via sudo on a regular user account.
+as_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo "$@"
+    else
+        printf 'Error: run as root or install sudo.\n' >&2
+        exit 1
+    fi
+}
+
+{{ $id := .chezmoi.osRelease.id -}}
+{{ $idLike := "" -}}
+{{ if hasKey .chezmoi.osRelease "idLike" -}}
+{{ $idLike = .chezmoi.osRelease.idLike -}}
+{{ end -}}
+{{ $common := concat .packages.common.cli -}}
+
+{{ if or (eq $id "fedora") (eq $id "nobara") (contains "fedora" $idLike) -}}
+printf 'Detected Fedora family (%s)\n' "{{ $id }}"
+as_root dnf install -y {{ concat $common .packages.fedora.extra | join " " }}
+{{ else if or (eq $id "arch") (contains "arch" $idLike) -}}
+printf 'Detected Arch family (%s)\n' "{{ $id }}"
+as_root pacman -Syu --needed --noconfirm {{ concat $common .packages.arch.extra | join " " }}
+{{ else if or (eq $id "debian") (eq $id "ubuntu") (contains "debian" $idLike) -}}
+printf 'Detected Debian/Ubuntu family (%s)\n' "{{ $id }}"
+as_root apt-get update
+as_root apt-get install -y {{ concat $common .packages.debian.extra | join " " }}
+{{ else -}}
+printf 'Unsupported distro: %s (ID_LIKE: %s). Install packages manually.\n' "{{ $id }}" "{{ $idLike }}" >&2
+{{ end -}}
+{{ end -}}
