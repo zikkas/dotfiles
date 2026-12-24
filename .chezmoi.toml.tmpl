@@ -31,6 +31,15 @@
 {{-   $selectedGui = promptMultichoice "Which GUI apps and fonts should be installed (ghostty, caskaydia-cove, alacritty; blank for none)" $guiChoices (list) -}}
 {{- end -}}
 
+{{- /* Typesetting tools are their own class (typst and latex). */ -}}
+{{- $typesettingChoices := list "typst" "latex" -}}
+{{- $selectedTypesetting := list -}}
+{{- if hasKey . "selectedTypesetting" -}}
+{{-   $selectedTypesetting = .selectedTypesetting -}}
+{{- else -}}
+{{-   $selectedTypesetting = promptMultichoice "Which typesetting tools should be installed (typst, latex; blank for none)" $typesettingChoices (list) -}}
+{{- end -}}
+
 {{- $extraPackages := list -}}
 {{- if hasKey . "extraPackages" -}}
 {{-   $extraPackages = .extraPackages -}}
@@ -80,6 +89,13 @@
 {{- end -}}
 {{- $todoDir = trimSuffix "/" $todoDir -}}
 
+{{- $installRust := true -}}
+{{- if hasKey . "installRust" -}}
+{{-   $installRust = .installRust -}}
+{{- else -}}
+{{-   $installRust = promptBool "Install Rust toolchain via rustup" true -}}
+{{- end -}}
+
 {{- $changeShell := false -}}
 {{- if hasKey . "changeShell" -}}
 {{-   $changeShell = .changeShell -}}
@@ -99,12 +115,14 @@
     email = {{ $email | quote }}
     selectedGroups = {{ $selectedGroups | toToml }}
     selectedGui = {{ $selectedGui | toToml }}
+    selectedTypesetting = {{ $selectedTypesetting | toToml }}
     todoDir = {{ $todoDir | quote }}
     extraPackages = {{ $extraPackages | toToml }}
     autoUpgrade = {{ $autoUpgrade }}
     installOMZ = {{ $installOMZ }}
     installDevRuntimes = {{ $installDevRuntimes }}
     installUV = {{ $installUV }}
+    installRust = {{ $installRust }}
     changeShell = {{ $changeShell }}
 
 [git]

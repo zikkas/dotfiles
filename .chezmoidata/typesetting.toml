@@ -1,0 +1,26 @@
+# Typesetting tools, selected separately from CLI/system and GUI classes.
+# Keys must match the typesetting choices in .chezmoi.toml.tmpl.
+# Packages listed here are attempted first; missing typst/tinymist/typstyle
+# binaries fall back to official prebuilt releases in
+# run_onchange_after_40-typesetting.sh.tmpl.
+
+[tools.typst]
+description = "Typst CLI, tinymist LSP and typstyle formatter (used by typst-preview.nvim and tinymist)"
+[tools.typst.packages]
+arch = ["typst", "tinymist", "typstyle"]
+void = ["typst", "tinymist", "typstyle"]
+debian = ["typst"]
+suse = ["typst"]
+alpine = ["typst"]
+# Fedora has no official typst/tinymist/typstyle packages; prebuilt binaries are used.
+
+[tools.latex]
+description = "TeX Live, latexmk and zathura PDF viewer (used by vimtex)"
+[tools.latex.packages]
+common = ["zathura", "zathura-pdf-poppler"]
+fedora = ["texlive-scheme-medium", "latexmk"]
+arch = ["texlive-meta", "latexmk"]
+debian = ["texlive-latex-base", "texlive-latex-extra", "latexmk"]
+suse = ["texlive-scheme-medium", "latexmk"]
+void = ["texlive-most"]
+alpine = ["texlive", "texlive-latexextra"]

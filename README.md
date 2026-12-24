@@ -22,11 +22,13 @@ CHEZMOI_REPO=https://github.com/yourname/dotfiles.git sh bootstrap.sh
 - CLI/system package groups: `cli`, `editor`, `containers`, `dev` (`core` is always installed)
 - GUI apps and fonts (separate from CLI packages, none selected by default):
   `ghostty`, `caskaydia-cove` (CaskaydiaCove Nerd Font), `alacritty`
+- Typesetting tools (separate class, none selected by default): `typst`, `latex`
 - Extra distro package names (space-separated, optional)
 - Upgrade system packages first (default: yes)
 - Install oh-my-zsh, Powerlevel10k and zsh plugins (default: yes)
 - Install pyenv and nvm (default: yes)
 - Install uv and uv-managed tools (default: yes)
+- Install Rust toolchain via rustup (default: yes; `$HOME/.cargo/bin` is added to `PATH`)
 - topydo todo folder (only when uv/topydo is enabled; `~/.todo` by default, e.g. `/mnt/c/Users/you/Sync/todo` in WSL) — used by `~/.config/topydo/config`
 - Set zsh as the default shell (default: no)
 
@@ -36,12 +38,15 @@ After the prompts, chezmoi runs the scripts in order:
 
 1. `run_once_before_05-upgrade.sh.tmpl` — upgrade system packages (once)
 2. `run_onchange_before_10-packages.sh.tmpl` — install selected CLI/system packages
-3. `run_onchange_after_20-tools.sh.tmpl` — install oh-my-zsh/p10k/plugins, uv tools, pyenv/nvm, create the topydo folder, and offer `chsh`
+3. `run_onchange_after_20-tools.sh.tmpl` — install oh-my-zsh/p10k/plugins, uv tools, Rust, pyenv/nvm, create the topydo folder, and offer `chsh`
 4. `run_onchange_after_30-gui.sh.tmpl` — install selected GUI apps and fonts (skipped when none are selected)
+5. `run_onchange_after_40-typesetting.sh.tmpl` — install selected typesetting tools (skipped when none are selected)
 
-To change selections later, edit the answers with `chezmoi edit-config` and run `chezmoi apply`. Changing the selected packages, GUI apps or tools re-renders the `run_onchange` scripts so they run again; disabling an option stops future installs but does not uninstall existing tools.
+`typst` installs the native packages where available, falling back to official prebuilt binaries for `typst`, `tinymist` (LSP) and `typstyle` (formatter) in `~/.local/bin` — matching what `typst-preview.nvim` and `tinymist` expect. `latex` installs TeX Live, `latexmk`, and `zathura` + `zathura-pdf-poppler` for `vimtex` PDF preview.
 
-To add or rename a package group, update `groups` in `.chezmoidata/packages.toml` **and** the choice list in `.chezmoi.toml.tmpl`. Per-family package names live in `packages.<family>` inside each group. GUI app definitions live in `.chezmoidata/gui.toml` and their choice list in `.chezmoi.toml.tmpl`.
+To change selections later, edit the answers with `chezmoi edit-config` and run `chezmoi apply`. Changing the selected packages, GUI apps, typesetting tools or runtimes re-renders the `run_onchange` scripts so they run again; disabling an option stops future installs but does not uninstall existing tools.
+
+To add or rename a package group, update `groups` in `.chezmoidata/packages.toml` **and** the choice list in `.chezmoi.toml.tmpl`. Per-family package names live in `packages.<family>` inside each group. GUI app definitions live in `.chezmoidata/gui.toml` and typesetting definitions in `.chezmoidata/typesetting.toml`; their choice lists also live in `.chezmoi.toml.tmpl`.
 
 ## Zsh
 

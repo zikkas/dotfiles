@@ -1,4 +1,7 @@
-{{- $todoDir := .todoDir | default (printf "%s/.todo" .chezmoi.homeDir) -}}
+{{- $todoDir := printf "%s/.todo" .chezmoi.homeDir -}}
+{{- if hasKey . "todoDir" -}}
+{{-   $todoDir = .todoDir | default $todoDir -}}
+{{- end -}}
 [topydo]
 filename = {{ $todoDir }}/todo.txt
 archive_filename = {{ $todoDir }}/done.txt

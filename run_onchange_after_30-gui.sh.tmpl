@@ -1,9 +1,13 @@
-{{- $selectedGui := .selectedGui | default (list) -}}
+{{- $selectedGui := list -}}
+{{- if hasKey . "selectedGui" -}}
+{{-   $selectedGui = .selectedGui | default (list) -}}
+{{- end -}}
 {{- if and (eq .chezmoi.os "linux") $selectedGui -}}
 #!/bin/sh
 set -eu
 
 {{ template "as-root" . }}
+{{ template "install-packages-fn" . }}
 
 {{ $family := includeTemplate "distro-family" . | trim -}}
 {{ $id := "unknown" -}}
@@ -13,33 +17,6 @@ set -eu
 {{ $ghosttyPkgs := default (list) (index .apps.ghostty.packages $family) | shellQuoteList | join " " -}}
 {{ $alacrittyPkgs := default (list) (index .apps.alacritty.packages "common") | shellQuoteList | join " " -}}
 
-install_packages() {
-    case "{{ $family }}" in
-    fedora)
-        as_root dnf install -y "$@"
-        ;;
-    arch)
-        as_root pacman -Syu --needed --noconfirm "$@"
-        ;;
-    debian)
-        as_root apt-get update
-        as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
-        ;;
-    suse)
-        as_root zypper --non-interactive install "$@"
-        ;;
-    void)
-        as_root xbps-install -Sy "$@"
-        ;;
-    alpine)
-        as_root apk add --update "$@"
-        ;;
-    *)
-        printf 'Unsupported distro: %s\n' "{{ $id }}" >&2
-        return 1
-        ;;
-    esac
-}
 {{ if has "ghostty" $selectedGui }}
 if ! command -v ghostty >/dev/null 2>&1; then
     printf 'Installing Ghostty...\n'

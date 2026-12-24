@@ -1,0 +1,86 @@
+{{- $selected := list -}}
+{{- if hasKey . "selectedTypesetting" -}}
+{{-   $selected = .selectedTypesetting | default (list) -}}
+{{- end -}}
+{{- if and (eq .chezmoi.os "linux") $selected -}}
+#!/bin/sh
+set -eu
+
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+
+{{ template "as-root" . }}
+{{ template "install-packages-fn" . }}
+
+{{ $family := includeTemplate "distro-family" . | trim -}}
+{{ $id := "unknown" -}}
+{{- if hasKey .chezmoi.osRelease "id" -}}
+{{-   $id = .chezmoi.osRelease.id -}}
+{{- end -}}
+{{ $typstPkgs := default (list) (index .tools.typst.packages $family) | shellQuoteList | join " " -}}
+{{ $latexPkgs := concat (default (list) (index .tools.latex.packages "common")) (default (list) (index .tools.latex.packages $family)) | uniq | shellQuoteList | join " " -}}
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
+
+download_to_bin() {
+    url="$1"
+    name="$2"
+    curl -fsSL "$url" -o "$TMP_DIR/$name"
+    chmod +x "$TMP_DIR/$name"
+    mkdir -p "$HOME/.local/bin"
+    mv "$TMP_DIR/$name" "$HOME/.local/bin/$name"
+}
+{{ if has "typst" $selected }}
+printf 'Setting up Typst tooling...\n'
+{{- if $typstPkgs }}
+if ! install_packages {{ $typstPkgs }}; then
+    printf 'Native Typst packages unavailable; falling back to prebuilt binaries.\n' >&2
+fi
+{{- else }}
+printf 'No native Typst packages for %s; using official prebuilt binaries.\n' "{{ $id }}"
+{{- end }}
+
+case "$(uname -m)" in
+x86_64)
+    typst_arch="x86_64"
+    typstyle_target="x86_64-unknown-linux-gnu"
+    ;;
+aarch64|arm64)
+    typst_arch="aarch64"
+    typstyle_target="aarch64-unknown-linux-gnu"
+    ;;
+*)
+    printf 'Unsupported architecture for Typst prebuilt binaries: %s\n' "$(uname -m)" >&2
+    ;;
+esac
+
+if ! command -v typst >/dev/null 2>&1 && [ -n "${typst_arch:-}" ]; then
+    printf 'Installing typst CLI binary...\n'
+    curl -fsSL -o "$TMP_DIR/typst.tar.xz" \
+        "https://github.com/typst/typst/releases/latest/download/typst-${typst_arch}-unknown-linux-musl.tar.xz"
+    tar -xJf "$TMP_DIR/typst.tar.xz" -C "$TMP_DIR"
+    mkdir -p "$HOME/.local/bin"
+    install -m 0755 "$TMP_DIR"/typst-*/typst "$HOME/.local/bin/typst"
+fi
+
+if ! command -v tinymist >/dev/null 2>&1; then
+    printf 'Installing tinymist (Typst LSP)...\n'
+    curl -fsSL https://github.com/Myriad-Dreamin/tinymist/releases/latest/download/tinymist-installer.sh | sh
+fi
+
+if ! command -v typstyle >/dev/null 2>&1 && [ -n "${typstyle_target:-}" ]; then
+    printf 'Installing typstyle (Typst formatter)...\n'
+    download_to_bin \
+        "https://github.com/Enter-tainer/typstyle/releases/latest/download/typstyle-${typstyle_target}" \
+        typstyle
+fi
+{{ end }}
+{{- if has "latex" $selected }}
+if [ -n "{{ $latexPkgs }}" ]; then
+    printf 'Installing LaTeX tooling...\n'
+    install_packages {{ $latexPkgs }}
+else
+    printf 'No LaTeX packages available for %s; install TeX Live manually.\n' "{{ $id }}" >&2
+fi
+{{ end -}}
+{{- end -}}

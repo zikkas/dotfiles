@@ -16,11 +16,18 @@ export PATH="$HOME/.local/bin:$PATH"
 {{- if hasKey . "installDevRuntimes" -}}
 {{-   $installDevRuntimes = .installDevRuntimes -}}
 {{- end -}}
+{{- $installRust := true -}}
+{{- if hasKey . "installRust" -}}
+{{-   $installRust = .installRust -}}
+{{- end -}}
 {{- $changeShell := false -}}
 {{- if hasKey . "changeShell" -}}
 {{-   $changeShell = .changeShell -}}
 {{- end -}}
-{{- $todoDir := .todoDir | default (printf "%s/.todo" .chezmoi.homeDir) -}}
+{{- $todoDir := printf "%s/.todo" .chezmoi.homeDir -}}
+{{- if hasKey . "todoDir" -}}
+{{-   $todoDir = .todoDir | default $todoDir -}}
+{{- end -}}
 
 {{- if or $installOMZ $installDevRuntimes }}
 
@@ -66,6 +73,15 @@ for tool in "topydo:topydo[columns]"; do
 done
 
 mkdir -p {{ $todoDir | quote }}
+{{- end }}
+
+{{- if $installRust }}
+
+if ! command -v cargo >/dev/null 2>&1; then
+    printf 'Installing Rust toolchain via rustup...\n'
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+fi
+. "$HOME/.cargo/env"
 {{- end }}
 
 {{- if $installDevRuntimes }}

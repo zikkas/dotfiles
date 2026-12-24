@@ -14,5 +14,9 @@
 {{-     $pkgs = concat $pkgs (default (list) (index $group.packages "common")) (default (list) (index $group.packages $family)) -}}
 {{-   end -}}
 {{- end -}}
-{{- $pkgs = concat $pkgs (.extraPackages | default (list)) -}}
+{{- $extra := list -}}
+{{- if hasKey . "extraPackages" -}}
+{{-   $extra = .extraPackages | default (list) -}}
+{{- end -}}
+{{- $pkgs = concat $pkgs $extra -}}
 {{- $pkgs | uniq | shellQuoteList | join " " -}}
