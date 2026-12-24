@@ -1,4 +1,8 @@
+# The description of the repo
 README.md
+
+# Main first time set up script
+bootstrap.sh
 
 lazy-lock.json
 nvim-pack-lock.json
