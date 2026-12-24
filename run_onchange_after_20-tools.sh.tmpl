@@ -1,0 +1,29 @@
+{{ if eq .chezmoi.os "linux" -}}
+#!/bin/sh
+set -eu
+
+export PATH="$HOME/.local/bin:$PATH"
+
+# Install uv if missing (keeps Python CLI tools isolated from system Python)
+if ! command -v uv >/dev/null 2>&1; then
+    printf 'Installing uv...\n'
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+fi
+
+# Install distro-independent CLI tools via uv
+for tool in topydo; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        uv tool install "$tool"
+    fi
+done
+
+# Print the chsh command instead of blocking on an interactive password prompt
+if command -v zsh >/dev/null 2>&1; then
+    ZSH_PATH="$(command -v zsh)"
+    USER_NAME="${USER:-$(id -un)}"
+    CURRENT_SHELL="$(getent passwd "$USER_NAME" 2>/dev/null | cut -d: -f7 || true)"
+    if [ -n "$CURRENT_SHELL" ] && [ "$CURRENT_SHELL" != "$ZSH_PATH" ]; then
+        printf 'To switch your default shell to zsh, run:\n  chsh -s %s\n' "$ZSH_PATH"
+    fi
+fi
+{{ end -}}

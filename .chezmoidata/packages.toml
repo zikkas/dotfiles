@@ -2,9 +2,14 @@
 cli = [
   "git",
   "curl",
+  "ca-certificates",
+  "tar",
+  "gzip",
   "zsh",
   "ripgrep",
   "podman",
+  "make",
+  "gcc",
 ]
 
 [packages.fedora]
